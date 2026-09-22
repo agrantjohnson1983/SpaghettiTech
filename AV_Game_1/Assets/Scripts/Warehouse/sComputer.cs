@@ -16,6 +16,8 @@ public class sComputer : MonoBehaviour
 
     public string noGigText = "UNEMPLOYED - GET A GIG ASSHOLE!";
 
+    sPlayerCharacter player = null;
+
     private void Awake()
     {
         if (computerGlobal == null)
@@ -40,6 +42,14 @@ public class sComputer : MonoBehaviour
         GameManager.gm.canvasWarehouse.SetGigText(_text);
     }
 
+    public void OnGigSelect()
+    {
+        if (player != null)
+            player.ToggleMovement(true);
+
+        player = null;
+    }
+
     void ToggleSelectScreen(bool _isOn)
     {
         GameManager.gm.canvasWarehouse.ToggleGigSelectScreen(_isOn);
@@ -47,9 +57,11 @@ public class sComputer : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if(other.CompareTag("Player") && !isOnSelectScreen)
+        if(other.TryGetComponent<sPlayerCharacter>(out player) && !isOnSelectScreen)
         {
             isOnSelectScreen = true;
+
+            player.ToggleMovement(false);
 
             ToggleSelectScreen(true);
         }

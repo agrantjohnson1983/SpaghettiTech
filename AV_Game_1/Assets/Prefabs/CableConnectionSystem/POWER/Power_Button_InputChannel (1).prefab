@@ -362,6 +362,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   channelImage: {fileID: 2862420464709354416}
   channelText: {fileID: 2862420464543510596}
+  cableSelect: {fileID: 53013365978588852, guid: fc62af52181a74f4583fbd411a2c9312, type: 3}
 --- !u!114 &2862420465034521802
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -8,7 +8,7 @@ public class SO_ItemData : ScriptableObject
 {
     public int index;
 
-    public int numberOfHandsNeeded;
+    //public int numberOfHandsNeeded;
 
     public string itemName;
 

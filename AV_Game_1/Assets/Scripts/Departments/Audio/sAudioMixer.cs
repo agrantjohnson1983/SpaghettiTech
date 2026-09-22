@@ -17,6 +17,10 @@ public class sAudioMixer : sAudioGear
 
     sPlayerUIController controller;
 
+    public GameObject powerSupply;
+
+    public GameObject XLR_Supply, XLR_Source;
+
     public override void Start()
     {
         base.Start();
@@ -25,7 +29,9 @@ public class sAudioMixer : sAudioGear
 
         camTrigger = GetComponent<sCameraTrigger>();
 
-        
+        powerSupply.SetActive(false);
+        XLR_Supply.SetActive(false);
+        XLR_Source.SetActive(false);
     }
 
     // TO DO - add in a world canvas controller with single button "START MIXING"
@@ -37,6 +43,10 @@ public class sAudioMixer : sAudioGear
         base.SetGear(_typeAudio);
 
         camTrigger.canTrigger = true;
+
+        powerSupply.SetActive(true);
+        XLR_Supply.SetActive(true);
+        XLR_Source.SetActive(true);
     }
 
     private void OnTriggerEnter(Collider other)

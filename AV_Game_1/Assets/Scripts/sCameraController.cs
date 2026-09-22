@@ -79,7 +79,7 @@ public class sCameraController : MonoBehaviour
     // Used only while unparented (entry) — world space lerp is correct here
     IEnumerator CamMovementWorld(float _time, bool _isOn)
     {
-        Debug.Log("Starting truck movement");
+        //Debug.Log("Starting truck movement");
 
         float _counter = 0f;
 

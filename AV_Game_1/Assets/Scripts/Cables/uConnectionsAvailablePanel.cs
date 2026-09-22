@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 // This script handles all of the connections available within the connection source and creates/destroys the buttons associated with those connections
 // as well as handling the line rendering systems
@@ -260,10 +261,10 @@ public class uConnectionsAvailablePanel : MonoBehaviour
             lr.SetPosition(0, startPos);
         }
 
-        if(Input.GetMouseButton(0))
+        if(Mouse.current.leftButton.isPressed)
         {
             // Gets a reference to mouse position
-            Vector3 endMousePos = Input.mousePosition;
+            Vector3 endMousePos = Mouse.current.position.ReadValue();
 
             // Sets the end pos to the mouse pos converted from screen space to world space
             endPos = Camera.main.ScreenToWorldPoint(endMousePos+camOffset);
@@ -272,7 +273,7 @@ public class uConnectionsAvailablePanel : MonoBehaviour
             lr.SetPosition(1, endPos);
         }
 
-        if(Input.GetMouseButtonUp(0))
+        if(Mouse.current.leftButton.wasReleasedThisFrame)
         {
             lr.enabled = false;
             

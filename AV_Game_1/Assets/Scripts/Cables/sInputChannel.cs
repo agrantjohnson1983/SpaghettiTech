@@ -1,9 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
 using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -23,6 +24,12 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
 
     uConnectionPlate connectionPlate;
     uConnectionsAvailablePanel connectionAvailablePanel;
+
+    [Header("Input")]
+    [SerializeField] private InputActionReference cableSelect;
+
+    private InputAction cableInput;
+
 
     // Start is called before the first frame update
     void Start()
@@ -82,7 +89,7 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     {
         // This is used to Detect Mouse up-click after the mouse is already held and line rendered.  It connects the connection and plug.
         
-        if(Input.GetMouseButtonUp(0) && isBeingSelected)
+        if(Mouse.current.leftButton.wasReleasedThisFrame && isBeingSelected)
         {
             // TO DO : mouse up connects the input channel with connection available
 
@@ -91,6 +98,12 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
 
             ToggleConnection(true);
         }
+    }
+
+    private void OnSignalConnect(InputAction.CallbackContext context)
+    {
+
+
     }
 
     // This handles the "selecting" of input channels

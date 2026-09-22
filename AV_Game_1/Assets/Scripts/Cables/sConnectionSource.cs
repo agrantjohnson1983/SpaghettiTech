@@ -36,6 +36,7 @@ public class sConnectionSource : MonoBehaviour
 
     public SO_Text soText;
 
+    sPlayerCharacter playerRef = null;
 
     // METER - this can be used for a variety of devices
     public float meterTotal = 100f;
@@ -184,10 +185,12 @@ public class sConnectionSource : MonoBehaviour
         // Checks for a pluggable interaface
         if (collision.gameObject.TryGetComponent<iPluggable>(out iPluggable _pluggable))
         {
+            Debug.Log("Pluggable found by connection source");
+
             // Checks if the plug is input and also that the plug is NOT plugged in AND if the connection type is correct - Connection Source requires an input - 
             if(_pluggable.IsInput && !_pluggable.IsPluggedIn && _pluggable.CheckIfCorrectConnection(typeOfConnection) == true)
             {
-                //Debug.Log("Input connection detected");
+                Debug.Log("Input connection detected");
 
                 // Checks for dupes in pluggable list
                 bool _isThereADupe = false;
@@ -341,8 +344,10 @@ public class sConnectionSource : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.CompareTag("Player"))
+        if (other.gameObject.TryGetComponent<sPlayerCharacter>(out sPlayerCharacter _player))
         {
+            playerRef = _player;
+
             if (pluggableList.Count <= 0)
             {
                 //Debug.Log("No pluggables in list");
@@ -395,6 +400,8 @@ public class sConnectionSource : MonoBehaviour
     {
         if (other.gameObject.CompareTag("Player"))
         {
+            playerRef = null;
+
             // Checks i the connection canvas is open AND if the connection plate doesn't have anything plugged in, otherwise will stay open
             if (connectionCanvasOpen && connectionPlate.ReturnHasAPlugPlugged() == false)
             {
@@ -422,13 +429,6 @@ public class sConnectionSource : MonoBehaviour
             }
         }
     }
-
-    private void OnCollisionExit(Collision collision)
-    {
-        // Checks for a collision with the player
-        
-    }
-
     
     // This returns a list of the pluggable game objects
     public List<GameObject> ReturnPluggableAvailableList()
@@ -446,5 +446,10 @@ public class sConnectionSource : MonoBehaviour
     public uConnectionsAvailablePanel ReturnConnectionAvailablePanel()
     {
         return connectionsAvailablePlate;
+    }
+
+    void SetPlayer(sPlayerCharacter _player)
+    {
+        playerRef = _player;
     }
 }

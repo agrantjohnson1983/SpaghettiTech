@@ -207,7 +207,7 @@ public class sGigManager : MonoBehaviour
         if (currentGig != null)
             return currentGig.sceneNameToLoad;
         else
-            return null;
+            return "";
     }
 
     public Dictionary<SO_ItemData, int> GetNeededItemCounts()

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,6 +30,8 @@ public class GameManager : MonoBehaviour
     //int activePlayerIndex = 0;
 
     [SerializeField]private GameObject camOrbit, camOverhead, camGameplay;
+
+    sOrbitalCamera orbitCam;
 
     public eGameMode startingGameMode;
 
@@ -112,6 +115,11 @@ public class GameManager : MonoBehaviour
         }
 
         RefreshCanvasReferences();
+
+        orbitCam = camOrbit.GetComponent<sOrbitalCamera>();
+
+        // sets the results UI inactive for warehouse - it should onlly get turned on when going "back to warehouse" after a gig
+        Results.SetActive(false);
     }
 
     private void OnEnable()
@@ -140,7 +148,8 @@ public class GameManager : MonoBehaviour
 
                 //TogglePlayerControls(false);
                 ToggleOverheadCamera(true);  
-                ToggleOrbitCamera(false);
+                
+                //ToggleOrbitCamera(false);
 
                 soAudio.TriggerMUSIC("GameplayLoop");
 
@@ -149,7 +158,8 @@ public class GameManager : MonoBehaviour
             case eGameMode.warehouse:
 
                 //TogglePlayerControls(false);
-                ToggleOrbitCamera(true);
+                ToggleOrbitCamera(true, null);
+                
                 ToggleOverheadCamera(false);
 
                 soAudio.TriggerMUSIC("WarehouseLoop");
@@ -172,6 +182,42 @@ public class GameManager : MonoBehaviour
 
                 break;
         }
+
+        StartCoroutine(CamSequence());
+    }
+
+    // This is used to trigger cam changes after the starting cam sequence the gig or warehouse
+    IEnumerator CamSequence()
+    {
+        switch (currentGameMode)
+        {
+            case eGameMode.gig:
+
+                yield return new WaitForSeconds(5f);
+
+                StartGameplay();
+
+                soUI.TriggerMessage("PRESS SPACE TO START", 5f);
+
+                break;
+
+            case eGameMode.warehouse:
+
+                yield return new WaitForSeconds(2.5f);
+
+                StartGameplay();
+
+                soUI.TriggerMessage("PRESS SPACE TO START", 5f);
+
+                break;
+
+            case eGameMode.frontEnd:
+
+            case eGameMode.travel:
+
+                break;
+        }
+
     }
 
     public eGameMode GetGameMode()
@@ -254,7 +300,7 @@ public class GameManager : MonoBehaviour
     {
         //TogglePlayerCharacter(true);
 
-        ToggleOrbitCamera(false);
+        ToggleOrbitCamera(false, null);
 
         ToggleOverheadCamera(false);
 
@@ -272,11 +318,13 @@ public class GameManager : MonoBehaviour
         //camGameplay.SetActive(true);
     }
 
-    public void EndLevel()
+    public void EndLevel(sPlayerCharacter _player)
     {
-        TogglePlayerControls(false);
+        //TogglePlayerControls(false);
 
-        ToggleOrbitCamera(true);
+        _player.ToggleMovement(false);
+
+        ToggleOrbitCamera(true, _player.gameObject);
 
         soUI.TriggerMessage("Gig Over!", 2f);
 
@@ -299,9 +347,14 @@ public class GameManager : MonoBehaviour
         Results.SetActive(true);
     }
 
-    public void ToggleOrbitCamera(bool _isOn)
+    public void ToggleOrbitCamera(bool _isOn, GameObject _target)
     {
         camOrbit.SetActive(_isOn);
+
+        if (_isOn && orbitCam != null && _target != null)
+        {
+            orbitCam.SetTarget(_target.transform);
+        }
     }
 
     public void ToggleOverheadCamera(bool _isOn)

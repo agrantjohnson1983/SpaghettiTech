@@ -14,6 +14,8 @@ public class sTruck : MonoBehaviour
 
     public static bool isLoaded = false;
 
+    public static bool hatchClosed = false;
+
     public Animator animator;
 
     public GameObject canvasLoaded;
@@ -138,6 +140,17 @@ public class sTruck : MonoBehaviour
 
             if(hasAll)
             {
+                if(hatchClosed)
+                {
+                    if(this.gameObject.TryGetComponent<sCameraTrigger>(out sCameraTrigger _camTrigger))
+                    {
+                        Debug.Log("Cam trigger disabled");
+                        _camTrigger.enabled = false;
+                    }
+                    
+                    return;
+                }
+
                 Debug.Log("LET'S GO MOFO!");
                 isLoaded = true;
                 textLoaded.text = textLoadedMessage;
@@ -197,7 +210,7 @@ public class sTruck : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if(other.TryGetComponent<sPlayerCharacter>(out sPlayerCharacter _player) && !isInTruck)
+        if(other.TryGetComponent<sPlayerCharacter>(out sPlayerCharacter _player) && !isInTruck && !hatchClosed)
         {
             //Debug.Log("Triggering player entering truck");
             isInTruck = true;
@@ -228,7 +241,7 @@ public class sTruck : MonoBehaviour
     private void OnTriggerExit(Collider other)
     {
         
-        if (other.TryGetComponent<sPlayerCharacter>(out sPlayerCharacter _player) && isInTruck)
+        if (other.TryGetComponent<sPlayerCharacter>(out sPlayerCharacter _player) && isInTruck && !hatchClosed)
         {
             //Debug.Log("Triggering player exiting truck");
             isInTruck = false;

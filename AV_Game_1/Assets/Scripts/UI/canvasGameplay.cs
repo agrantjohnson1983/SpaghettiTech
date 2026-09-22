@@ -346,7 +346,8 @@ public class canvasGameplay : MonoBehaviour
 
         toolbelt.SetActive(!isHiring);
 
-        GameManager.gm.ToggleOrbitCamera(isHiring);
+        GameManager.gm.ToggleOrbitCamera(isHiring, null);
+
         GameManager.gm.ToggleGameplayCamera(!isHiring);
 
         if (!isHiring)

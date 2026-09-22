@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 
 public class sTravelManager : MonoBehaviour
 {
+
 [Header("Gig Scene")]
 string gigSceneName;
 
@@ -14,9 +15,15 @@ public bool GigLoaded { get; private set; }
 
 private void Start()
 {
-    gigSceneName = sGigManager.gigManagerGlobal.GetGigScene();
+    if (sGigManager.gigManagerGlobal != null)
+        gigSceneName = sGigManager.gigManagerGlobal.GetGigScene();
+    else
+        gigSceneName = "";
 
-    StartCoroutine(LoadGigScene());
+    if (gigSceneName != "")
+        StartCoroutine(LoadGigScene());
+    else
+        Debug.Log("Testing truck scene");
 }
 
 private IEnumerator LoadGigScene()
@@ -51,6 +58,12 @@ public void ArriveAtGig()
     if (!GigLoaded)
     {
         Debug.Log("Arrived at gig, but scene is still loading.");
+        return;
+    }
+
+    if(gigSceneName == "")
+    {
+        Debug.Log("Arrived at location for test level, but there is no gig");
         return;
     }
 

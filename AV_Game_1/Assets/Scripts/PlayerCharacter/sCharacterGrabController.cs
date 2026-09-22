@@ -114,7 +114,7 @@ public class sCharacterGrabController : MonoBehaviour
     // spring lets each holder pull toward their own position with some
     // give, so the object settles somewhere between everyone holding it
     // instead of the physics engine trying to satisfy a contradiction.
-    SpringJoint _grabJoint;
+    FixedJoint grabJoint;
 
     // Objects currently overlapping this player's grab trigger that
     // implement iGrabbable. Populated and cleared ONLY by OnTriggerEnter and
@@ -226,7 +226,7 @@ public class sCharacterGrabController : MonoBehaviour
         canLetGo = false;
         grabbable = null;
         interactiveObject = null;
-        _grabJoint = null;
+        grabJoint = null;
         objectsInRange.Clear();
     }
 
@@ -308,10 +308,10 @@ public class sCharacterGrabController : MonoBehaviour
         GameObject previousObject = interactiveObject;
 
         // Destroy only our grab joint.
-        if (_grabJoint != null)
+        if (grabJoint != null)
         {
-            Destroy(_grabJoint);
-            _grabJoint = null;
+            Destroy(grabJoint);
+            grabJoint = null;
         }
 
         // Clear our grab state FIRST so callbacks cannot see us
@@ -449,6 +449,7 @@ public class sCharacterGrabController : MonoBehaviour
 
         // Turns off the select when grabbed
         _grabbable.OffSelect();
+
         SetObjectHighlight(_collisionObj, false);
 
         // Toggles isGrabbing
@@ -473,20 +474,22 @@ public class sCharacterGrabController : MonoBehaviour
         // cable pieces that already carry their own FixedJoint for
         // the cable system's own connections, that search could
         // grab the wrong joint and overwrite or destroy it later.
-        if (_grabJoint != null)
+        if (grabJoint != null)
         {
-            Destroy(_grabJoint);
-            _grabJoint = null;
+            Destroy(grabJoint);
+            grabJoint = null;
         }
 
         StartCoroutine(GrabMovement());
 
-        _grabJoint = interactiveObject.AddComponent<SpringJoint>();
-        _grabJoint.connectedBody = _playerRB;
-        _grabJoint.spring = grabSpringForce;
-        _grabJoint.damper = grabSpringDamper;
-        _grabJoint.minDistance = 0f;
-        _grabJoint.maxDistance = 0f;
+        grabJoint = interactiveObject.AddComponent<FixedJoint>();
+        grabJoint.connectedBody = _playerRB;
+
+        //_grabJoint.connectedBody = _playerRB;
+        //_grabJoint.spring = grabSpringForce;
+        //_grabJoint.damper = grabSpringDamper;
+        //_grabJoint.minDistance = 0f;
+        //_grabJoint.maxDistance = 0f;
 
         // Starts the release-delay only now, once a grab has actually
         // happened - previously this coroutine was started unconditionally

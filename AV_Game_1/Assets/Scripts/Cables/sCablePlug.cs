@@ -204,7 +204,7 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
     {
         if (_type == TypePlug)
         {
-            //textPopup.SpawnTextPopup(this.transform, "CORRECT CONNECTION TYPE", 12);
+            //soText.SpawnTextPopup(this.transform, "CORRECT CONNECTION TYPE", 12);
 
             return true;
         }

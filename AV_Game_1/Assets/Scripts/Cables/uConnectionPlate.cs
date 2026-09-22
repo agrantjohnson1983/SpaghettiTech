@@ -20,6 +20,8 @@ public class uConnectionPlate : MonoBehaviour
 
     bool hasAPlugPlugged = false;
 
+    sPlayerCharacter playerRef = null;
+
     //List<iPluggable> pluggableList;
     // Start is called before the first frame update
     void Start()
@@ -212,5 +214,10 @@ public class uConnectionPlate : MonoBehaviour
     public sConnectionSource ReturnConnectionSource()
     {
         return connectionSource;
+    }
+
+    public void SetPlayerRef(sPlayerCharacter _player)
+    {
+        playerRef = _player;
     }
 }

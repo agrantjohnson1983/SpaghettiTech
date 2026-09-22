@@ -37,6 +37,8 @@ public class uGigButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
         sGigManager.gigManagerGlobal.SetCurrentGig(gigData);
 
+        sComputer.computerGlobal.OnGigSelect();
+
         this.transform.parent.gameObject.SetActive(false);
     }
 
@@ -48,7 +50,7 @@ public class uGigButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (eventData.fullyExited)
+        //if (eventData.fullyExited)
             gigDescription.SetActive(false);
     }
 }

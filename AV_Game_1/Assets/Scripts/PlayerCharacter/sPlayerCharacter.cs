@@ -135,6 +135,8 @@ public class sPlayerCharacter : MonoBehaviour
     public void ToggleMovement(bool _isOn)
     {
         movementController.enabled = _isOn;
+
+        GetComponent<Rigidbody>().velocity = Vector3.zero;
     }
 
     public void ToggleModelVisibility(bool _isOn)

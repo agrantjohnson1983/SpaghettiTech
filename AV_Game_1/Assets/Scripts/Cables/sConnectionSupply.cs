@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class sConnectionSupply : MonoBehaviour
 {
@@ -23,6 +24,8 @@ public class sConnectionSupply : MonoBehaviour
     public string objectiveName;
 
     public Vector3 rotOffset;
+
+    public UnityEvent connectionEvent;
 
     // Start is called before the first frame update
     void Start()
@@ -82,6 +85,11 @@ public class sConnectionSupply : MonoBehaviour
         {
 
         }*/
+
+        if(_hasPower)
+        {
+            connectionEvent?.Invoke();
+        }
     }
 
     // This handles adding a joint to the plug object when it collides with the connection source
@@ -98,23 +106,23 @@ public class sConnectionSupply : MonoBehaviour
        
     }
 
-    private void OnCollisionEnter(Collision collision)
+    private void OnTriggerEnter(Collider other)
     {
         // Checks for a plug interface and if the cable is not plugged in
-        if (collision.gameObject.TryGetComponent<iPluggable>(out iPluggable _pluggable) && !isPluggedIn)
+        if (other.gameObject.TryGetComponent<iPluggable>(out iPluggable _pluggable) && !isPluggedIn)
         {
             Debug.Log("Cable Plug Detected");
 
             // This will try to connect the plug and return a bool if it was able to connect or not.  Sets is plugged in based on result.
-            isPluggedIn = TryConnectPLug(collision.gameObject);
+            isPluggedIn = TryConnectPLug(other.gameObject);
 
             if (isPluggedIn)
             {
                 Debug.Log("Cable Plugged In to " + this.gameObject.name);
 
-                collision.gameObject.transform.position = plugInTransform.position + connectionOffset;
+                other.gameObject.transform.position = plugInTransform.position + connectionOffset;
 
-                collision.gameObject.transform.rotation = Quaternion.Euler(rotOffset);
+                other.gameObject.transform.rotation = Quaternion.Euler(rotOffset);
 
                 //collision.gameObject.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeAll;
 
@@ -128,5 +136,11 @@ public class sConnectionSupply : MonoBehaviour
                 Debug.Log(_pluggable + " did not work for " + this.gameObject.name);
             }
         }
+    }
+
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        
     }
 }

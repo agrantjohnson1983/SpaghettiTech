@@ -161,7 +161,7 @@ public class sTruckHatch : MonoBehaviour
 
         animator.SetTrigger("Close");
 
-        sTruck.isLoaded = true;
+        sTruck.hatchClosed = true;
 
         textTruckCloseHatch.SetActive(false);
 

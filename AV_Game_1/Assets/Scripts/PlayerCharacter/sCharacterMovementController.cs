@@ -23,7 +23,7 @@ public class sCharacterMovementController : MonoBehaviour
 
     [Header("Ground")]
     public LayerMask groundMask = -1;
-    public float groundCheckDistance = 0.6f;
+    public float groundCheckDistance = 1f;
     public float maxSlopeAngle = 45f;
 
     [Header("Gravity")]
@@ -109,18 +109,10 @@ public class sCharacterMovementController : MonoBehaviour
     {
         MoveCharacter();
 
-        // Extra gravity for snappier falling
         if (!isGrounded)
         {
             rb.AddForce(
                 Physics.gravity * gravityMultiplier,
-                ForceMode.Acceleration);
-        }
-        else
-        {
-            // Keeps player planted on ramps
-            rb.AddForce(
-                -transform.up * stickToGroundForce,
                 ForceMode.Acceleration);
         }
     }
@@ -139,14 +131,31 @@ public class sCharacterMovementController : MonoBehaviour
 
     private void CheckGround()
     {
+        Vector3 origin = transform.position + Vector3.up * 0.1f;
+
         isGrounded = Physics.Raycast(
-            transform.position + Vector3.up * 0.1f,
+            origin,
             Vector3.down,
             out groundHit,
             groundCheckDistance,
-            groundMask);
-    }
+            groundMask
+        );
 
+        Debug.DrawRay(
+            origin,
+            Vector3.down * groundCheckDistance,
+            isGrounded ? Color.green : Color.red
+        );
+
+        if (isGrounded)
+        {
+            Debug.DrawRay(
+                groundHit.point,
+                groundHit.normal,
+                Color.blue
+            );
+        }
+    }
 
     private void RotateCharacter()
     {
@@ -169,46 +178,54 @@ public class sCharacterMovementController : MonoBehaviour
 
     private void MoveCharacter()
     {
-        if (inputVelocity.sqrMagnitude < 0.001f)
-        {
-            rb.velocity = new Vector3(
-                0,
-                rb.velocity.y,
-                0);
-
-            return;
-        }
-
         float speed = characterSpeed;
 
         if (isSprinting)
             speed *= sprintMultiplier;
 
-        Vector3 moveDirection =
-            new Vector3(
-                inputVelocity.x,
-                0,
-                inputVelocity.y);
+        Vector3 inputDirection = new Vector3(
+            inputVelocity.x,
+            0f,
+            inputVelocity.y
+        );
+
+        if (inputDirection.sqrMagnitude < 0.001f)
+        {
+            // Stop horizontal movement, but don't kill gravity
+            rb.velocity = new Vector3(
+                0f,
+                rb.velocity.y,
+                0f
+            );
+
+            return;
+        }
+
+        inputDirection.Normalize();
+
+        Vector3 movement = inputDirection;
 
         if (isGrounded)
         {
-            float slopeAngle =
-                Vector3.Angle(Vector3.up, groundHit.normal);
+            float slopeAngle = Vector3.Angle(
+                Vector3.up,
+                groundHit.normal
+            );
 
             if (slopeAngle <= maxSlopeAngle)
             {
-                moveDirection = Vector3.ProjectOnPlane(
-                    moveDirection,
-                    groundHit.normal);
+                // This gives us a vector pointing UP the ramp
+                movement = Vector3.ProjectOnPlane(
+                    inputDirection,
+                    groundHit.normal
+                ).normalized;
             }
         }
 
-        moveDirection.Normalize();
+        Vector3 targetVelocity = movement * speed;
 
-        rb.velocity = new Vector3(
-            moveDirection.x * speed,
-            rb.velocity.y,
-            moveDirection.z * speed);
+        // Don't overwrite the slope's Y velocity if grounded.
+        rb.velocity = targetVelocity;
     }
 
 
