@@ -5,29 +5,24 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 
+// One button in the connections available panel. It stands for one plug
+// waiting on the source - drag from it to a channel to patch that plug.
 public class uButtonConnectionAvailable : MonoBehaviour, IPointerDownHandler
 {
     public Image connectionImage;
     public TMP_Text connectionNumberText;
 
-    //public GameObject backGround;
-
     Image backgroundImage;
 
-    int index;
+    // the plug this button stands for
+    GameObject plug;
+
+    public GameObject Plug => plug;
 
     uConnectionsAvailablePanel connectionsAvailablePanel;
 
-    bool isConnected = false;
-
-    // Start is called before the first frame update
-
-
-
     void Start()
     {
-        //Debug.Log("Button available spawnned");
-
         connectionsAvailablePanel = GetComponentInParent<uConnectionsAvailablePanel>();
 
         backgroundImage = GetComponent<Image>();
@@ -35,68 +30,33 @@ public class uButtonConnectionAvailable : MonoBehaviour, IPointerDownHandler
         backgroundImage.color = Color.green;
     }
 
-    // This will set a connections image, the channel number and also give it the index associated with the pluggable lists
-    public void SetConnection(Sprite _spriteImage, string _connectionNumber, int _index)
+    // Sets the button's image and label, and the plug it stands for
+    public void SetConnection(Sprite _spriteImage, string _connectionNumber, GameObject _plug)
     {
         connectionImage.sprite = _spriteImage;
         connectionNumberText.text = _connectionNumber;
-        index = _index;
+        plug = _plug;
     }
 
-    // This gets called by the connection available panel.  Changes the isConnected bool and switches the color
-    public void OnChannelClick()
+    public void SetLabel(string _label)
     {
-        if(!isConnected)
-        {
-            //Debug.Log("Connection available button clicked");
-
-            isConnected = true;
-
-            backgroundImage.color = Color.yellow;
-        }   
+        connectionNumberText.text = _label;
     }
 
-    // Use this for disconnecting a connection
+    // Kept for any Button OnClick wired in the prefab. Patched plugs no longer
+    // have a button (it is removed on connect), so there is nothing to do here -
+    // unplugging is done by clicking the plug or its channel.
     public void OnClick()
     {
-        if(isConnected)
-        {
-            //Debug.Log("Disconnecting Connection Available");
 
-            isConnected = false;
-
-            backgroundImage.color = Color.green;
-
-            //connectionsAvailablePanel.ReturnConnectionPlate().
-
-            // Sends a disconnnect to connections available which removes the connected line renderer
-            connectionsAvailablePanel.DisconnectLine(index);
-
-            // Sends a disconnect to the channel on the plate the connection available is connected to
-            connectionsAvailablePanel.ReturnConnectionPlate().DisconnectChannel(index);
-        }
     }
 
-    // Use this for connecting a connection with line renderer - DO NOT TOGGLE isConnected
+    // Starts the drag line from this button
     public void OnPointerDown(PointerEventData _eventData)
     {
-        if(!isConnected)
-        {
-            //Debug.Log(name + " clicked");
-            
-            connectionsAvailablePanel.OnConnectionClick(index, this.transform.position);
-        }      
-    }
+        if (connectionsAvailablePanel == null)
+            connectionsAvailablePanel = GetComponentInParent<uConnectionsAvailablePanel>();
 
-    // Returns if the button is connected to anything
-    public bool ReturnIsConnected()
-    {
-        return isConnected;
+        connectionsAvailablePanel.OnConnectionClick(plug, this.transform.position);
     }
-
-    // Returns the index
-    public int ReturnIndex()
-    {
-        return index;
-    }    
 }

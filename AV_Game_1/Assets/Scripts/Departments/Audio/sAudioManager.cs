@@ -34,18 +34,24 @@ public class sAudioManager : sDepartmentManager
         //SceneManager.sceneLoaded -= OnSceneLoad;
     }
 */
-    private void Awake()
+    protected override void Awake()
     {
         if (audioManagerGlobal == null)
             audioManagerGlobal = this;
         else
+        {
+            isDuplicate = true;
             Destroy(this.gameObject);
+            return;
+        }
 
         setupSpeaker = new List<GameObject>();
         setupSub = new List<GameObject>();
         setupMixer = new List<GameObject>();
         setupMicStand = new List<GameObject>();
         setupMicrophone = new List<GameObject>();
+
+        base.Awake();
     }
 
     // Start is called before the first frame update
@@ -100,6 +106,21 @@ public class sAudioManager : sDepartmentManager
     {
         //Debug.Log("Registering audio setup spot for " + _type);
 
+        // each spot adds one to its objective's total
+        switch (_type)
+        {
+            case eAudioType.speaker:
+            case eAudioType.sub: RegisterObjectiveItem("Set Speakers"); break;
+            case eAudioType.mixer:
+                RegisterObjectiveItem("Set Mixer");
+                // each mixer also has to be mixed (EQ + volume minigames)
+                RegisterObjectiveItem("Mix Band");
+                break;
+            case eAudioType.micStand: RegisterObjectiveItem("Set Mic Stands"); break;
+            case eAudioType.microphone: RegisterObjectiveItem("Set Microphone"); break;
+            case eAudioType.wireless: RegisterObjectiveItem("Set Wireless"); break;
+        }
+
         switch (_type)
         {
             case eAudioType.speaker:
@@ -143,6 +164,16 @@ public class sAudioManager : sDepartmentManager
 
                 break;
         }
+    }
+
+    // Called by an sAudioMixer once all of its mixing minigames are done
+    public void MixComplete()
+    {
+        ObjectiveItemComplete("Mix Band");
+
+        RefreshProgress();
+
+        UpdateDepartmentUI();
     }
 
     public void AudioSet(eAudioType _type)

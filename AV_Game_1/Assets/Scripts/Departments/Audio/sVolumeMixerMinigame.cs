@@ -45,6 +45,11 @@ public class sVolumeMixerMinigame : MonoBehaviour
             channelUI[i].Setup(channels[i]);
 
             sliders[i].value = 0f;
+
+            // setting the value to what it already is does not fire onValueChanged,
+            // so sync the channel and UI to the slider by hand
+            SetVolume(i, sliders[i].value);
+            channelUI[i].UpdateLive(sliders[i].value);
         }
 
         
@@ -143,6 +148,14 @@ public class sVolumeMixerMinigame : MonoBehaviour
 
         if (soAudio != null)
             soAudio.TriggerSFX("AudioMixerVolumeComplete");
+
+        // tells the mixer this minigame is done - it reports the Audio objective
+        sAudioMixer mixer = GetComponentInParent<sAudioMixer>();
+
+        if (mixer != null)
+            mixer.MinigameComplete();
+        else
+            Debug.LogWarning(name + " finished but has no sAudioMixer parent");
 
         enabled = false;
     }

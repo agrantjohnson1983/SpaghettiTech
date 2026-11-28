@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public enum eGameMode { none, frontEnd, warehouse, gig, travel }
@@ -120,6 +121,25 @@ public class GameManager : MonoBehaviour
 
         // sets the results UI inactive for warehouse - it should onlly get turned on when going "back to warehouse" after a gig
         Results.SetActive(false);
+
+        // no joining during the opening cinematic - turned on with "PRESS SPACE TO START"
+        SetPlayerJoining(false);
+    }
+
+    // Turns player joining on or off. Only turns it on while there is room for
+    // another player, so pressing the join button with a full game does nothing
+    // (this is what was spamming "Have reached maximum player count").
+    public void SetPlayerJoining(bool _canJoin)
+    {
+        PlayerInputManager joinManager = PlayerInputManager.instance;
+
+        if (joinManager == null)
+            return;
+
+        if (_canJoin && joinManager.playerCount < joinManager.maxPlayerCount)
+            joinManager.EnableJoining();
+        else
+            joinManager.DisableJoining();
     }
 
     private void OnEnable()
@@ -137,6 +157,9 @@ public class GameManager : MonoBehaviour
     {
         if (currentGameMode == eGameMode.none)
             currentGameMode = startingGameMode;
+
+        // closed again for every scene's opening cinematic
+        SetPlayerJoining(false);
 
         ToggleGameplayCamera(false);
 
@@ -313,6 +336,9 @@ public class GameManager : MonoBehaviour
 
         TogglePlayerControls(true);
 
+        // "PRESS SPACE TO START" is shown right after this - the player can join now
+        SetPlayerJoining(true);
+
         if (sequencer != null && currentGameMode == eGameMode.gig)
             sequencer.StartSequence();
         //camGameplay.SetActive(true);
@@ -333,6 +359,10 @@ public class GameManager : MonoBehaviour
 
     void BackToWarehouse()
     {
+        // snapshot results and clear per-gig state while the gig scene still exists
+        if (sGigManager.gigManagerGlobal != null)
+            sGigManager.gigManagerGlobal.EndGig();
+
         SetGameMode(eGameMode.warehouse);
 
         SceneManager.LoadScene("WarehouseHub");

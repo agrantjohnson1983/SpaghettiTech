@@ -19,7 +19,8 @@ public class sInventory : MonoBehaviour
 
     public Transform panelInventory;
 
-    List<GameObject> inventoryItemList;
+    // Initialized here (not in Start) because sBox.Awake calls SetInventory before this Start runs
+    List<GameObject> inventoryItemList = new List<GameObject>();
 
     [Header("UI")]
     [SerializeField] RectTransform background;
@@ -34,7 +35,7 @@ public class sInventory : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        inventoryItemList = new List<GameObject>();
+
     }
 
     public void SetInventory(SO_ItemData[] _itemData)
@@ -52,7 +53,7 @@ public class sInventory : MonoBehaviour
 
             tempItem.SetItem(_itemData[i]);
 
-            //inventoryItemList.Add(tempSlot);
+            inventoryItemList.Add(tempSlot);
 
             //ResizeInventory();
 
@@ -72,12 +73,12 @@ public class sInventory : MonoBehaviour
     {
         foreach(GameObject item in inventoryItemList)
         {
-            Destroy(item);
-            
+            // slots destroy themselves when an item is picked, so skip those
+            if (item != null)
+                Destroy(item);
         }
 
         inventoryItemList.Clear();
-        inventoryItemList = new List<GameObject>();
     }
 
     void ResizeInventory()

@@ -76,7 +76,7 @@ public class sCameraController : MonoBehaviour
         }
     }
 
-    // Used only while unparented (entry) — world space lerp is correct here
+    // Used only while unparented (entry) - world space lerp is correct here
     IEnumerator CamMovementWorld(float _time, bool _isOn)
     {
         //Debug.Log("Starting truck movement");
@@ -113,7 +113,7 @@ public class sCameraController : MonoBehaviour
         //    cam.transform.LookAt(this.transform);
     }
 
-    // Used only while parented (exit) — local space lerp tracks the moving player
+    // Used only while parented (exit) - local space lerp tracks the moving player
     IEnumerator CamMovementLocal(float _time, bool _isOn)
     {
         float _counter = 0f;

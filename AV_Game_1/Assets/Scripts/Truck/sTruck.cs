@@ -42,6 +42,18 @@ public class sTruck : MonoBehaviour
 
     sPlayerCharacter _playerRef;
 
+    // Loaded-text defaults, so it can go back if gear is pulled out after loading
+    string defaultLoadedText;
+    Color defaultLoadedColor;
+
+    // Called by sGigManager.EndGig - the static flags would otherwise carry
+    // into the next gig and lock the player out of the truck
+    public static void ResetForNewGig()
+    {
+        isLoaded = false;
+        hatchClosed = false;
+    }
+
     private void Awake()
     {
         if(truckGlobal == null)
@@ -54,6 +66,12 @@ public class sTruck : MonoBehaviour
     void Start()
     {
         instantiatedNeededUI = new List<GameObject>();
+
+        if (textLoaded != null)
+        {
+            defaultLoadedText = textLoaded.text;
+            defaultLoadedColor = textLoaded.color;
+        }
 
         HandleTruckUI(false);
 
@@ -159,6 +177,15 @@ public class sTruck : MonoBehaviour
 
                 if (soAudio != null)
                     soAudio.TriggerSFX("TruckLoaded");
+            }
+
+            // something was taken back out before the hatch closed - not loaded anymore
+            else if (isLoaded && !hatchClosed)
+            {
+                isLoaded = false;
+                textLoaded.text = defaultLoadedText;
+                textLoaded.color = defaultLoadedColor;
+                textHatchClose.SetActive(false);
             }
 
             //itemLoadedDataList = new List<SO_ItemData>();

@@ -12,7 +12,8 @@ public class sBox : sInteractive, iClickable, IPointerEnterHandler, IPointerExit
 
     public Vector3 inventoryPanelOffset;
 
-    static sInventory inventory = null;
+    // Per-box inventory panel (was static, which made every box share the last-loaded panel)
+    sInventory inventory = null;
 
     private int numberOfSlots;
 
@@ -95,6 +96,13 @@ public class sBox : sInteractive, iClickable, IPointerEnterHandler, IPointerExit
         numberOfSlots = data.numberOfSlots;
 
         boxedItemDataList = new List<SO_ItemData>(data.startingItemData);
+
+        // Awake already built the inventory UI from the prefab's list - rebuild it from the data
+        if (inventory != null)
+        {
+            inventory.ResetInventory();
+            inventory.SetInventory(boxedItemDataList.ToArray());
+        }
 
         ScriptableObject _itemData = ScriptableObject.CreateInstance(typeof(SO_ItemData));
 
@@ -214,7 +222,8 @@ public class sBox : sInteractive, iClickable, IPointerEnterHandler, IPointerExit
         //base.TriggerAction(_actionObj, _toolToUse);
         //Debug.Log("Box Open Triggered");
 
-        if (numberOfSlots > 0)
+        // Gate on items actually left in the box (numberOfSlots is capacity and never goes down)
+        if (boxedItemDataList.Count > 0)
         {
             isOpen = true;
 
@@ -289,6 +298,10 @@ public class sBox : sInteractive, iClickable, IPointerEnterHandler, IPointerExit
             soAudio.TriggerSFX("BoxClose");
 
         ui_Img.SetActive(true);
+
+        // Last item was taken - mark the box empty (after the UI reset above)
+        if (boxedItemDataList.Count == 0 && !isEmpty)
+            EmptyBox();
     }
 
     public void RemoveItemData(SO_ItemData _ItemData)
@@ -306,7 +319,8 @@ public class sBox : sInteractive, iClickable, IPointerEnterHandler, IPointerExit
     {
         isEmpty = true;
 
-        pModel.GetComponent<MeshRenderer>().material = materialBoxEmpty;
+        if (pModel != null && materialBoxEmpty != null && pModel.TryGetComponent<MeshRenderer>(out MeshRenderer _renderer))
+            _renderer.material = materialBoxEmpty;
 
         ui_Img.SetActive(false);
     }
@@ -325,20 +339,10 @@ public class sBox : sInteractive, iClickable, IPointerEnterHandler, IPointerExit
             //if (!isOpen)
             //{
 
-            if (inventory == null)
-            {
-                isOpen = true;
+            // inventory is per-box now, so there is no other box's panel to close first
+            isOpen = true;
 
-                TriggerOpenBox();
-            }
-
-            // Destorys current inventory and opens new one
-            else
-            {
-                inventory.OnClickX();
-                isOpen = true;
-                TriggerOpenBox();
-            }
+            TriggerOpenBox();
         }
     }
 

@@ -21,9 +21,19 @@ public class sAudioMixer : sAudioGear
 
     public GameObject XLR_Supply, XLR_Source;
 
+    // How many mixing minigames this mixer has (EQ, volume) and how many are done.
+    // The "Mix Band" objective completes once all of them are.
+    int minigamesTotal = 0;
+    int minigamesDone = 0;
+    bool mixReported = false;
+
     public override void Start()
     {
         base.Start();
+
+        // includes inactive children - the minigames sit in the closed canvas
+        minigamesTotal = GetComponentsInChildren<sMixerMinigame>(true).Length
+            + GetComponentsInChildren<sVolumeMixerMinigame>(true).Length;
 
         canvasMixer.SetActive(false);
 
@@ -47,6 +57,22 @@ public class sAudioMixer : sAudioGear
         powerSupply.SetActive(true);
         XLR_Supply.SetActive(true);
         XLR_Source.SetActive(true);
+    }
+
+    // Called by a mixing minigame on this mixer when it is finished
+    public void MinigameComplete()
+    {
+        minigamesDone++;
+
+        if (mixReported || minigamesDone < minigamesTotal)
+            return;
+
+        mixReported = true;
+
+        if (sAudioManager.audioManagerGlobal != null)
+            sAudioManager.audioManagerGlobal.MixComplete();
+        else
+            Debug.LogWarning("Mix finished but there is no audio department in this scene");
     }
 
     private void OnTriggerEnter(Collider other)

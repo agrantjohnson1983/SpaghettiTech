@@ -6,7 +6,7 @@ public class sPowerManager : sDepartmentManager
 {
     public static sPowerManager powerManagerGlobal;
 
-    private void Awake()
+    protected override void Awake()
     {
         if(powerManagerGlobal == null)
         {
@@ -15,8 +15,12 @@ public class sPowerManager : sDepartmentManager
 
         else
         {
+            isDuplicate = true;
             Destroy(this.gameObject);
+            return;
         }
+
+        base.Awake();
     }
 
     // Start is called before the first frame update

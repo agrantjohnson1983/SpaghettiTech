@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
-using UnityEditor.Tilemaps;
 using UnityEngine;
 
 public class sSetupSpotBASE : MonoBehaviour, iActionable
@@ -123,7 +122,7 @@ public class sSetupSpotBASE : MonoBehaviour, iActionable
         if(_object == null)
         {
             Debug.LogWarning("Smooth movement object is null");
-            yield return null;
+            yield break;
         }
 
         

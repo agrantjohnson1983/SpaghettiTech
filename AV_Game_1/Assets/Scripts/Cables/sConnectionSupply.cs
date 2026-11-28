@@ -73,12 +73,25 @@ public class sConnectionSupply : MonoBehaviour
         return isConnected;
     }
 
+    // Called by the plug when it is unplugged - frees this supply for another plug.
+    // The plug turns the powered objects off itself (see sCablePlug.PowerOffCable).
+    public void ReleasePlug()
+    {
+        isConnected = false;
+
+        isPluggedIn = false;
+    }
+
     // This gets called when a plug gets connected and turns on/off connection objects based on the argument given
     public void TogglePoweredObjects(bool _hasPower)
     {
-        for (int i = 0; i < connectionObjects.Length; i++)
+        if (connectionObjects != null)
         {
-            connectionObjects[i].SetActive(_hasPower);
+            for (int i = 0; i < connectionObjects.Length; i++)
+            {
+                if (connectionObjects[i] != null)
+                    connectionObjects[i].SetActive(_hasPower);
+            }
         }
 
         /*switch(connectionType)
@@ -108,8 +121,9 @@ public class sConnectionSupply : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        // Checks for a plug interface and if the cable is not plugged in
-        if (other.gameObject.TryGetComponent<iPluggable>(out iPluggable _pluggable) && !isPluggedIn)
+        // Checks for a plug interface, that this supply is free, and that the plug
+        // is not already plugged in (or still in its unplug cooldown)
+        if (other.gameObject.TryGetComponent<iPluggable>(out iPluggable _pluggable) && !isPluggedIn && !_pluggable.IsPluggedIn)
         {
             Debug.Log("Cable Plug Detected");
 

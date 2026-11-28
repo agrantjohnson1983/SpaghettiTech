@@ -21,5 +21,9 @@ public class sLocalPlayerManager : MonoBehaviour
 
         foreach (var device in player.devices)
             Debug.Log($"[Player devices] {gameObject.name} paired to: {device.displayName}", this);
+
+        // game is full - stop listening for the join button
+        if (GameManager.gm != null)
+            GameManager.gm.SetPlayerJoining(false);
     }
 }

@@ -46,6 +46,8 @@ public class sComputer : MonoBehaviour
     {
         if (player != null)
             player.ToggleMovement(true);
+        else
+            Debug.LogWarning("Gig picked but the computer lost track of the player - movement not restored");
 
         player = null;
     }
@@ -57,8 +59,13 @@ public class sComputer : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if(other.TryGetComponent<sPlayerCharacter>(out player) && !isOnSelectScreen)
+        // Was TryGetComponent(out player): any other collider entering (the
+        // player's grab trigger, a box, a crew member) overwrote player with
+        // null, so picking a gig never gave movement back.
+        if(other.TryGetComponent<sPlayerCharacter>(out sPlayerCharacter _enteringPlayer) && !isOnSelectScreen)
         {
+            player = _enteringPlayer;
+
             isOnSelectScreen = true;
 
             player.ToggleMovement(false);

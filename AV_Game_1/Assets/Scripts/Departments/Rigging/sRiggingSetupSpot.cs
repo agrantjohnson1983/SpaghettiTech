@@ -146,7 +146,8 @@ public class sRiggingSetupSpot : sSetupSpotBASE
             return true;
         }
 
-        if (neighborTrussIndexA < 0 || neighborTrussIndexB < 0)
+        // B can be -1 on purpose: a bolt at the end of a run only joins one truss
+        if (neighborTrussIndexA < 0)
         {
             Debug.LogWarning("sRiggingSetupSpot neighbor truss indices not assigned on " + this.name, this);
             return true;

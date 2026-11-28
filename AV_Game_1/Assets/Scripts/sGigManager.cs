@@ -67,6 +67,12 @@ public class sGigManager : MonoBehaviour
 
     public GigPhase CurrentPhase { get; private set; }
 
+    // Snapshot of the last finished gig, taken in EndGig before the gig scene
+    // (and its departments) is unloaded - read by the Results panel
+    Dictionary<eGigDept, float> lastResults = new Dictionary<eGigDept, float>();
+    float lastOverallProgress = 0f;
+    public float LastOverallProgress => lastOverallProgress;
+
     void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoad;
@@ -93,11 +99,14 @@ public class sGigManager : MonoBehaviour
         if (gigManagerGlobal != null && gigManagerGlobal != this)
         {
             Destroy(this.gameObject);
-            return; // stop here — don't let the duplicate run OnEnable/Start
+            return; // stop here - don't let the duplicate run OnEnable/Start
         }
 
         gigManagerGlobal = this;
         //DontDestroyOnLoad(this.gameObject); // only the real singleton persists
+
+        // departments register at runtime from each gig scene - drop anything serialized
+        departmentManagersList.Clear();
 
         if (gigEvent == null)
             gigEvent = new UnityEvent<SO_GigData>();
@@ -123,6 +132,9 @@ public class sGigManager : MonoBehaviour
     sDepartmentManager manager)
     {
         //Debug.Log("registering dept " + manager);
+
+        // drop departments destroyed with the previous scene
+        departmentManagersList.RemoveAll(d => d == null);
 
         if (!departmentManagersList.Contains(manager))
         {
@@ -169,15 +181,8 @@ public class sGigManager : MonoBehaviour
 
     void UpdateTotalProgress()
     {
-        float total = progRigging + progAudio + progLighting + progVideo;
-
-        float totalDepts = departmentManagersList.Count;
-
-        total = total/totalDepts;
-
-        //Debug.Log("total gig progress is " + total);
-
-        soUI.TriggerProgOverall(total);
+        // averaged over departments that actually have objectives (see GetOverallProgress)
+        soUI.TriggerProgOverall(GetOverallProgress());
     }
 
     public void SetCurrentGig(SO_GigData _gigData)
@@ -200,6 +205,59 @@ public class sGigManager : MonoBehaviour
     void FinishGig()
     {
 
+    }
+
+    // Called by GameManager.BackToWarehouse while the gig scene is still loaded.
+    // Snapshots results, then clears everything that belongs to this one gig.
+    // Crew is hired per gig, so hired crew is dismissed here too.
+    public void EndGig()
+    {
+        lastResults.Clear();
+
+        departmentManagersList.RemoveAll(d => d == null);
+
+        foreach (sDepartmentManager department in departmentManagersList)
+            lastResults[department.DeptID] = department.Status.Completion;
+
+        lastOverallProgress = GetOverallProgress();
+
+        // loaded gear was DontDestroyOnLoad - remove what is left so it does not
+        // follow the player back into the warehouse (no load-out yet)
+        foreach (GameObject item in itemsLoadedObjectList)
+        {
+            if (item != null)
+                Destroy(item);
+        }
+
+        itemsLoadedObjectList.Clear();
+
+        // crew is hired per gig - dismiss everyone
+        foreach (GameObject worker in workersHiredList)
+        {
+            if (worker != null)
+                Destroy(worker);
+        }
+
+        workersHiredList.Clear();
+
+        departmentManagersList.Clear();
+
+        progRigging = progAudio = progVideo = progLighting = 0f;
+
+        currentPhaseIndex = 0;
+        currentStatus = new GigStatus();
+        currentGig = null;
+        hasAGig = false;
+
+        sTruck.ResetForNewGig();
+
+        if (textCurrentGig != null)
+            textCurrentGig.text = "Current Gig: none";
+    }
+
+    public float GetLastDeptResult(eGigDept _dept)
+    {
+        return lastResults.TryGetValue(_dept, out float value) ? value : 0f;
     }
 
     public string GetGigScene()
@@ -347,6 +405,9 @@ public class sGigManager : MonoBehaviour
     {
         if (this != gigManagerGlobal) return;
 
+        // the old scene's departments are gone - the new scene's register in their Start
+        departmentManagersList.RemoveAll(d => d == null);
+
         if (GameManager.gm.GetGameMode() == eGameMode.gig)
         {
             //Debug.Log("Starting Gig");
@@ -463,6 +524,9 @@ public class sGigManager : MonoBehaviour
 
     public void NextPhase()
     {
+        if (currentGig == null)
+            return;
+
         currentPhaseIndex++;
 
         if (currentPhaseIndex >= currentGig.phases.Count)
@@ -481,20 +545,32 @@ public class sGigManager : MonoBehaviour
         if (currentGig == null)
             return;
 
-        textCurrentGig.text = $"Current Gig: {currentGig.gigName}";
-        sComputer.computerGlobal.SetText($"Current Gig: {currentGig.gigName}");
+        if (textCurrentGig != null)
+            textCurrentGig.text = $"Current Gig: {currentGig.gigName}";
+
+        // the computer only exists in the warehouse
+        if (sComputer.computerGlobal != null)
+            sComputer.computerGlobal.SetText($"Current Gig: {currentGig.gigName}");
     }
 
     public float GetOverallProgress()
     {
-        if (departmentManagersList.Count == 0)
-            return 0;
-
         float total = 0;
+        int counted = 0;
 
         foreach (var department in departmentManagersList)
-            total += department.Status.Completion;
+        {
+            // skip destroyed departments and ones with nothing to do
+            if (department == null || !department.HasObjectives)
+                continue;
 
-        return total / departmentManagersList.Count;
+            total += department.Status.Completion;
+            counted++;
+        }
+
+        if (counted == 0)
+            return 0;
+
+        return total / counted;
     }
 }

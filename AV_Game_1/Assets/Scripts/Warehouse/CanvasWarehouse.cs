@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System;
-using UnityEditor.VersionControl;
 
 public class CanvasWarehouse : MonoBehaviour
 {

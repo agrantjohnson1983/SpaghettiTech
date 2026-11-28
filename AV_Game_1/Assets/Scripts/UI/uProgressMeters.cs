@@ -23,6 +23,10 @@ public class uProgressMeters : MonoBehaviour
         soUI.progVideo.AddListener(UpdateVideoProgress);
         soUI.progLighting.AddListener(UpdateLightingProgress);
         soUI.progPower.AddListener(UpdatePowerProgress);
+
+        // Results panel: refresh every time it is shown, not just the first time
+        if (!SetToZeroOnStart)
+            UpdateAll();
     }
 
     private void OnDisable()
@@ -46,66 +50,24 @@ public class uProgressMeters : MonoBehaviour
             UpdateLightingProgress(0f);
             UpdatePowerProgress(0f);
         }
-
-        else
-        {
-            UpdateAll();
-        }
     }
 
     void UpdateAll()
     {
         Debug.Log("Setting all progress for results");
 
-        if (sGigManager.gigManagerGlobal != null)
+        // Departments are destroyed with the gig scene, so results come from the
+        // snapshot sGigManager.EndGig took before leaving it
+        sGigManager gig = sGigManager.gigManagerGlobal;
+
+        if (gig != null)
         {
-            //sGigManager.gigManagerGlobal.
-
-            if (sRiggingManager.riggingMangerGlobal != null)
-            {
-                float completion = sRiggingManager.riggingMangerGlobal.CalculateProgress();
-
-                //sGigManager.gigManagerGlobal.
-
-                Debug.Log("Setting rigging progress to " + completion);
-
-                UpdateRiggingProgress(completion);
-            }
-
-            else
-            {
-                Debug.LogWarning("Rigging Mgr was null!");
-            }
-
-            if (sAudioManager.audioManagerGlobal != null)
-            {
-                float completion = sAudioManager.audioManagerGlobal.Status.Completion;
-
-                UpdateAudioProgress(completion);
-            }
-
-            else
-            {
-                Debug.LogWarning("Audio Mgr was null!");
-            }
-
-            if(sPowerManager.powerManagerGlobal != null)
-            {
-                float completion = sPowerManager.powerManagerGlobal.Status.Completion;
-
-                UpdatePowerProgress(completion);
-            }
-
-            else
-            {
-                Debug.LogWarning("Power Mgr was null!");
-            }
-
-            UpdateVideoProgress(0f);
-
-            UpdateLightingProgress(0f);
-
-            UpdateOverallProgress(sGigManager.gigManagerGlobal.GetOverallProgress());
+            UpdateRiggingProgress(gig.GetLastDeptResult(eGigDept.Rigging));
+            UpdateAudioProgress(gig.GetLastDeptResult(eGigDept.Audio));
+            UpdatePowerProgress(gig.GetLastDeptResult(eGigDept.Power));
+            UpdateVideoProgress(gig.GetLastDeptResult(eGigDept.Video));
+            UpdateLightingProgress(gig.GetLastDeptResult(eGigDept.Lighting));
+            UpdateOverallProgress(gig.LastOverallProgress);
         }
 
         else

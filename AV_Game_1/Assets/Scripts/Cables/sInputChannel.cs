@@ -6,9 +6,11 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+// One channel on a connection plate. Remembers the plug patched into it.
 public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
-    int index = -1;
+    // the plug patched into this channel (null when empty)
+    GameObject connectedPlug = null;
 
     int channelNumber;
 
@@ -28,17 +30,12 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     [Header("Input")]
     [SerializeField] private InputActionReference cableSelect;
 
-    private InputAction cableInput;
-
-
     // Start is called before the first frame update
     void Start()
     {
         isConnected = false;
 
         connectionPlate = GetComponentInParent<uConnectionPlate>();
-
-        //connectionAvailablePanel = uConnectionsAvailablePanel.connectionAvailablePanel;
     }
 
     // This gets used to set a channel after it gets spawned
@@ -57,61 +54,33 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         connectionAvailablePanel = _connectionsAvailablePanel;
     }
 
-    // This is used to set a channels index
-    /*
-    public void SetIndex(int _index)
+    // The plug patched into this channel, or null
+    public GameObject ReturnPlug()
     {
-        Debug.Log("Setting Index of " + " to channel " + channelNumber);
-        index = _index;
-    }
-    */
-
-    // This returns a channels index
-    public int ReturnIndex()
-    {
-        return index;
+        return connectedPlug;
     }
 
-    // This gets called when a input channel button gets clicked directly - this should be used for a disconnect - MIGHT not be needed anymore w/ mouse click on plugs
+    // Clicking a patched channel unplugs its plug - same as clicking the plug
     public void OnClick()
     {
-        // Checks if connected
-        if(isConnected)
-        {
-            // Turns connection off if it's connected
-            ToggleConnection(false);
-        }
-
-        //connectionPlate.OnClick(index);
+        if (isConnected && connectedPlug != null && connectedPlug.TryGetComponent<iPluggable>(out iPluggable pluggable))
+            pluggable.Unplug();
     }
 
     private void Update()
     {
-        // This is used to Detect Mouse up-click after the mouse is already held and line rendered.  It connects the connection and plug.
-        
+        // Mouse released over this channel while dragging a line - patch the plug in
         if(Mouse.current.leftButton.wasReleasedThisFrame && isBeingSelected)
         {
-            // TO DO : mouse up connects the input channel with connection available
-
-            //Debug.Log("Mouse Click Release When a Plug is Selected - Toggling Plug");
             isBeingSelected = false;
 
             ToggleConnection(true);
         }
     }
 
-    private void OnSignalConnect(InputAction.CallbackContext context)
-    {
-
-
-    }
-
-    // This handles the "selecting" of input channels
+    // Highlights the channel while a line is being dragged over it
     public void OnPointerEnter(PointerEventData eventData)
     {
-        //Debug.Log("Pointer Enter Triggered on channel ");
-
-        // Sets a channel to green if a cursor is highlighted over it
         if(connectionAvailablePanel.ReturnIsClickingConnectionAvailable() == true && !isConnected)
         {
             channelImage.color = Color.green;
@@ -122,21 +91,17 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         }
     }
 
-    
     // This gets called when the mouse exits the button - Just used for deselecting
     public void OnPointerExit(PointerEventData eventData)
     {
-        // When cursor fully exits and the channel is not connected
         if(eventData.fullyExited && !isConnected)
         {
-            //Debug.Log("Pointer Exit Triggered");
-
             channelImage.color = Color.white;
 
             isBeingSelected = false;
 
             connectionAvailablePanel.ChangeLineColor(Color.magenta);
-        } 
+        }
     }
 
     public void OnDisable()
@@ -149,62 +114,49 @@ public class sInputChannel : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         }
     }
 
-    // This is used to turn on and off a channel
+    // Patches (true) or frees (false) this channel. Freeing only updates the
+    // channel - the plug itself is released by iPluggable.Unplug, which calls
+    // back into the plate to free this channel.
     public void ToggleConnection(bool _isConnected)
     {
-        isConnected = _isConnected;
-
-        if (!isConnected)
+        if (!_isConnected)
         {
-            Debug.Log("Toggling plug to disconnected");
+            isConnected = false;
 
-            // changes the image to disconnected image
+            connectedPlug = null;
+
             channelImage.sprite = disconnectedImage;
 
-            // changes the image color to green to show it is available
             channelImage.color = Color.white;
 
-            index = -1;
-            // This disconnects button from connection plate
-            //connectionPlate.OnClickDisconnect(index);
-
-            //connectionPlate.DisconnectChannel(index);
-
-            // This disconnects the other button that is the connection available
-            //connectionAvailablePanel.DisconnectLine(index);
+            return;
         }
 
-        else
+        // the plug being dragged from the connections available panel
+        GameObject plug = connectionAvailablePanel.ReturnTempPlug();
+
+        if (plug == null)
         {
-            //Debug.Log("Toggling plug to connected");
+            channelImage.color = Color.white;
+            return;
+        }
 
-            // changes the image to connected image
-            channelImage.sprite = connectedImage;
+        isConnected = true;
 
-            //changes the image color to green to show it is connected
-            channelImage.color = Color.yellow;
+        connectedPlug = plug;
 
-            // Sets the index based on the connection available panels temp one
-            index = connectionAvailablePanel.ReturnTempIndex();
+        channelImage.sprite = connectedImage;
 
-            // This connects button from connection plate which the connects with the iPluggable
-            connectionPlate.OnClickConnect(index);
+        channelImage.color = Color.yellow;
 
-            // This will set the connection available button
-            connectionAvailablePanel.SetButtonConnected(index);
+        // moves the plug into this channel and plugs it in
+        connectionPlate.OnClickConnect(this, plug);
 
-            // Disconnects the source which removes the pluggable object list
-            connectionPlate.ReturnConnectionSource().DisconnectClick(index);
+        // removes the plug's button from the connections available panel
+        connectionAvailablePanel.SetButtonConnected(plug);
 
-            // Sets the index to -1 so it doesn't get reconnected
-            //index = -1;
-
-            // This sets the temp connection objects in the connection panel - used for the line renderer system
-            //connectionAvailablePanel.SetTempConnectionObjects(this.gameObject, connectionAvailablePanel.ReturnButtonConnectedFromIndex(index));
-
-            // This sets a connection line between the available connection button and connected channel button
-            //connectionAvailablePanel.SetConnectionLine(index);
-        }  
+        // the plug is patched now, so it is no longer waiting on the source
+        connectionPlate.ReturnConnectionSource().RemovePluggable(plug);
     }
 
     public bool ReturnIsConnected()

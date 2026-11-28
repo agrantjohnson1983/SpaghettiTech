@@ -114,7 +114,7 @@ public class sRiggingManager : sDepartmentManager
         SceneManager.sceneLoaded -= OnSceneLoad;
     }
 
-    private void Awake()
+    protected override void Awake()
     {
         riggingMangerGlobal = this;
 
@@ -130,6 +130,9 @@ public class sRiggingManager : sDepartmentManager
         overheadGearSpots = new List<sRiggingSetupSpot>();
 
         rigidTrussPieces = new List<GameObject>();
+
+        // builds objectives - after the lists above so nothing registers into a null list
+        base.Awake();
     }
 
     // Start is called before the first frame update
@@ -188,6 +191,15 @@ public class sRiggingManager : sDepartmentManager
         if (tempObj == null)
             return;
 
+        // each spot adds one to its objective's total
+        switch (_type)
+        {
+            case eTypeRigSetup.truss: RegisterObjectiveItem("Build Truss"); break;
+            case eTypeRigSetup.bolts: RegisterObjectiveItem("Bolt Truss"); break;
+            case eTypeRigSetup.motor: RegisterObjectiveItem("Set Motors"); break;
+            case eTypeRigSetup.motorController: RegisterObjectiveItem("Set Motor Controller"); break;
+        }
+
         switch (_type)
         {
             case eTypeRigSetup.truss:
@@ -211,6 +223,9 @@ public class sRiggingManager : sDepartmentManager
                 if (trussSpotScript != null)
                 {
                     trussSpotScript.setupIndex = trussSetupsList.Count - 1;
+
+                    // a new truss spot can change which truss is nearest to a bolt
+                    AssignBoltNeighbors();
 
                     //Debug.Log("[RiggingManager] Assigned setupIndex " + trussSpotScript.setupIndex + " to " + trussSpotScript.name
                     //    + " (instance id " + trussSpotScript.GetInstanceID() + ")");
@@ -240,14 +255,13 @@ public class sRiggingManager : sDepartmentManager
                 // index. If the rig layout is not a straight line
                 // matching registration order, this mapping needs to
                 // change to whatever actually determines adjacency.
-                sRiggingSetupSpot boltSpotScript = tempObj.GetComponentInChildren<sRiggingSetupSpot>();
+                // Neighbors are worked out by distance (see AssignBoltNeighbors),
+                // so the order spots register in no longer matters.
+                sRiggingSetupSpot boltSpotScript = tempObj.GetComponentInChildren<sRiggingSetupSpot>(true);
 
                 if (boltSpotScript != null)
                 {
-                    int i = boltingSetupsList.Count - 1;
-
-                    boltSpotScript.neighborTrussIndexA = i;
-                    boltSpotScript.neighborTrussIndexB = i + 1;
+                    AssignBoltNeighbors();
                 }
                 else
                 {
@@ -290,6 +304,67 @@ public class sRiggingManager : sDepartmentManager
         }
 
         //trussSetupsList[activeIndexTrussSetup].SetActive(true);
+    }
+
+    [Header("Bolt Neighbors")]
+    [Tooltip("A bolt's second-nearest truss spot only counts as a neighbor if it is no more than this many times farther than the nearest. Bolts between two pieces are about equally far from both; a bolt at the end of a run is not.")]
+    public float boltNeighborDistanceRatio = 1.5f;
+
+    // Gives every bolt spot the truss spots it joins: the nearest truss spot,
+    // plus the second-nearest if it is about as close. Runs again each time a
+    // truss or bolt spot registers, so the final answer does not depend on
+    // Start order and works for any rig shape (lines, boxes, corners).
+    void AssignBoltNeighbors()
+    {
+        foreach (GameObject boltObj in boltingSetupsList)
+        {
+            if (boltObj == null)
+                continue;
+
+            sRiggingSetupSpot bolt = boltObj.GetComponentInChildren<sRiggingSetupSpot>(true);
+
+            if (bolt == null)
+                continue;
+
+            int nearestIndex = -1;
+            int secondIndex = -1;
+            float nearestDistance = Mathf.Infinity;
+            float secondDistance = Mathf.Infinity;
+
+            foreach (GameObject trussObj in trussSetupsList)
+            {
+                if (trussObj == null)
+                    continue;
+
+                sRiggingSetupSpot truss = trussObj.GetComponentInChildren<sRiggingSetupSpot>(true);
+
+                if (truss == null || truss.setupIndex < 0)
+                    continue;
+
+                float distance = Vector3.Distance(bolt.transform.position, truss.transform.position);
+
+                if (distance < nearestDistance)
+                {
+                    secondDistance = nearestDistance;
+                    secondIndex = nearestIndex;
+                    nearestDistance = distance;
+                    nearestIndex = truss.setupIndex;
+                }
+
+                else if (distance < secondDistance)
+                {
+                    secondDistance = distance;
+                    secondIndex = truss.setupIndex;
+                }
+            }
+
+            bolt.neighborTrussIndexA = nearestIndex;
+
+            // -1 means "end of the run - only one truss to wait for"
+            bool secondCounts = secondIndex >= 0 && secondDistance <= nearestDistance * boltNeighborDistanceRatio + 0.01f;
+
+            bolt.neighborTrussIndexB = secondCounts ? secondIndex : -1;
+        }
     }
 
     // Called by a truss sRiggingSetupSpot once its truss piece finishes

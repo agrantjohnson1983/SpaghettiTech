@@ -1,3 +1,5 @@
+// Editor-only wizard - wrapped so player builds do not try to compile UnityEditor code
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 
@@ -42,3 +44,4 @@ public class wPrefabSpawner : ScriptableWizard
         }
     }
 }
+#endif

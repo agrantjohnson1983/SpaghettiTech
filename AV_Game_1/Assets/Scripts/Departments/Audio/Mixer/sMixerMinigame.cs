@@ -147,5 +147,13 @@ public class sMixerMinigame : MonoBehaviour
 
         if (soAudio != null)
             soAudio.TriggerSFX("AudioMixerEQ_Complete");
+
+        // tells the mixer this minigame is done - it reports the Audio objective
+        sAudioMixer mixer = GetComponentInParent<sAudioMixer>();
+
+        if (mixer != null)
+            mixer.MinigameComplete();
+        else
+            Debug.LogWarning(name + " finished but has no sAudioMixer parent");
     }
 }

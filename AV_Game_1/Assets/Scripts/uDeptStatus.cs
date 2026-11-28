@@ -23,7 +23,8 @@ public class uDeptStatus : MonoBehaviour
 
         textDeptName.text = dm.Status.departmentName;
 
-        textOverallProgress.text = ((int)dm.Status.Completion) * 100f + "%";
+        // multiply before rounding - casting first only ever gave 0% or 100%
+        textOverallProgress.text = Mathf.RoundToInt(dm.Status.Completion * 100f) + "%";
 
         foreach(KeyValuePair<string, ObjectiveStatus> kvp in dm.Status.objectives)
         {

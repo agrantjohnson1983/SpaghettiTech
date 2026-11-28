@@ -19,8 +19,6 @@ public interface iPluggable
 
     float UnplugCooldownTime { get; set; }
 
-    int Index { get; set; }
-
     public void SetPlugAvailable(bool _isAvailableToPlugIn);
 
     public bool CheckIfCorrectConnection(ePlugType _type);
@@ -29,7 +27,9 @@ public interface iPluggable
 
     void PlugDisconnect();
 
-    void SetConnection(GameObject _connectionToSet, float _powerDrainAmount);
+    // Fully releases the plug from whatever it is in (source, channel, supply)
+    // and turns off whatever the cable was powering
+    void Unplug();
 
-    void SetIndex(int _index);
+    void SetConnection(GameObject _connectionToSet, float _powerDrainAmount);
 }

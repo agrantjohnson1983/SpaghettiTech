@@ -105,9 +105,17 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
     public float _unplugCooldownTime = 3f;
     public float UnplugCooldownTime { get { return _unplugCooldownTime; } set { _unplugCooldownTime = value; } }
 
-    int _index;
+    // What this end switched on when the cable became fully connected, so
+    // unplugging either end can switch it back off
+    sConnectionSupply poweredSupply;
+    sConnectionSource drainedSource;
+    float drainedPower;
+    string completedObjective;
 
-    public int Index { get { return _index; } set { _index = value; } }
+    // the plug's parent at start - simple plug sources reparent it
+    Transform originalParent;
+
+    bool isUnplugCoolingDown = false;
 
     public float disconnectForce = 50f;
 
@@ -132,71 +140,40 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
 
         cableSegmentHandler = GetComponentInParent<sCableSegmentHandler>();
 
+        originalParent = transform.parent;
+
         connectionUI.SetActive(false);
         //joint = GetComponent<ConfigurableJoint>();
     }
 
-    void CompleteObjective(string _objectiveName)
+    sDepartmentManager GetDepartmentManager()
     {
-        Debug.Log("Completing objective " + _objectiveName);
-
-        switch(department)
+        switch (department)
         {
-
-            case eGigDept.Rigging:
-
-                if(sRiggingManager.riggingMangerGlobal.Status.objectives.TryGetValue(_objectiveName, out  ObjectiveStatus _statusRigging))
-                {
-                    _statusRigging.completedItems++;
-                }
-
-                else
-                {
-                    Debug.LogWarning("No objective with name: " +  _objectiveName);
-                }
-
-                break;
-
-            case eGigDept.Lighting:
-
-
-
-                break;
-
-            case eGigDept.Audio:
-
-                if (sAudioManager.audioManagerGlobal.Status.objectives.TryGetValue(_objectiveName, out ObjectiveStatus _statusAudio))
-                {
-                    _statusAudio.completedItems++;
-                }
-
-                else
-                {
-                    Debug.LogWarning("No objective with name: " + _objectiveName);
-                }
-
-                break;
-
-            case eGigDept.Video:
-
-
-
-                break;
-
-            case eGigDept.Power:
-
-                if (sPowerManager.powerManagerGlobal.Status.objectives.TryGetValue(_objectiveName, out ObjectiveStatus _statusPower))
-                {
-                    _statusPower.completedItems++;
-                }
-
-                else
-                {
-                    Debug.LogWarning("No objective with name: " + _objectiveName);
-                }
-
-                break;
+            case eGigDept.Rigging: return sRiggingManager.riggingMangerGlobal;
+            case eGigDept.Audio: return sAudioManager.audioManagerGlobal;
+            case eGigDept.Power: return sPowerManager.powerManagerGlobal;
         }
+
+        return null;
+    }
+
+    // Adds (or with -1, removes) progress on this plug's department objective.
+    // Goes through the department so progress and the UI update.
+    void ChangeObjective(string _objectiveName, int _amount)
+    {
+        if (string.IsNullOrEmpty(_objectiveName))
+            return;
+
+        sDepartmentManager departmentManager = GetDepartmentManager();
+
+        if (departmentManager == null)
+        {
+            Debug.LogWarning("No " + department + " department in this scene for objective " + _objectiveName);
+            return;
+        }
+
+        departmentManager.AddObjectiveProgress(_objectiveName, _amount);
     }
 
     // Checks if the plug type in argument is same as this cable plug - return true if so
@@ -253,14 +230,21 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
 
                 // Toggles on supply objects
                 supply.TogglePoweredObjects(true);
+                poweredSupply = supply;
 
-                // drains power
-                cablePlugOtherEnd.source.DrainPower(supply.powerDrainAmount);
+                // drains power (the other end may be in a simple plug source with no meter)
+                if (cablePlugOtherEnd.source != null)
+                {
+                    cablePlugOtherEnd.source.DrainPower(supply.powerDrainAmount);
+                    drainedSource = cablePlugOtherEnd.source;
+                    drainedPower = supply.powerDrainAmount;
+                }
 
                 // turns on connection UI
                 connectionUI.SetActive(true);
 
-                CompleteObjective(supply.objectiveName);
+                ChangeObjective(supply.objectiveName, 1);
+                completedObjective = supply.objectiveName;
             }
 
             // Checks if the other end has a supply connection
@@ -268,15 +252,21 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
             {
                 // Toggles on other end supply objects on
                 cablePlugOtherEnd.supply.TogglePoweredObjects(true);
+                poweredSupply = cablePlugOtherEnd.supply;
 
                 // drains power
                 if(source != null)
+                {
                     source.DrainPower(cablePlugOtherEnd.supply.powerDrainAmount);
+                    drainedSource = source;
+                    drainedPower = cablePlugOtherEnd.supply.powerDrainAmount;
+                }
 
                 // turns on connection UI
                 connectionUI.SetActive(true);
 
-                CompleteObjective(cablePlugOtherEnd.supply.objectiveName);
+                ChangeObjective(cablePlugOtherEnd.supply.objectiveName, 1);
+                completedObjective = cablePlugOtherEnd.supply.objectiveName;
             }
         }
 
@@ -366,12 +356,14 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
         //Debug.Log("Unplug delay has completed");
 
         IsPluggedIn = false;
+
+        isUnplugCoolingDown = false;
     }
 
     // This will destroy fixed joints connected to player
     public void DestroyGrabJoint()
     {
-        if (this.gameObject.transform.parent.TryGetComponent<sCharacterGrabController>(out sCharacterGrabController _grabber))
+        if (transform.parent != null && transform.parent.TryGetComponent<sCharacterGrabController>(out sCharacterGrabController _grabber))
             _grabber.GrabReset();
 
         if (TryGetComponent<FixedJoint>(out FixedJoint joint))
@@ -476,143 +468,91 @@ public class sCablePlug : sInteractive, iPluggable, iClickable
         }
     }
 
+    // Clicking a plug that is in something (a channel, a supply, a simple
+    // plug source) or waiting on a source unplugs it
     public void OnClick()
     {
-        //Debug.Log("Cable Plug was clicked");
-
-        // Checks if plugged in
-        if(IsPluggedIn)
-        {
-            //Debug.Log("Cable Plug was clicked that is plugged in");
-
-            // Disconnects plug
-            PlugDisconnect();
-
-            // Checks is there is a Connection Source
-            if (source)
-            {
-                Debug.Log("Source detected - unplugging panels");
-
-                bool connectionAvailPanelOpen;
-
-                bool connectionPlateOpen;
-
-                // checks if the connection available panel is active
-                connectionAvailPanelOpen = source.ReturnConnectionAvailablePanel().isActiveAndEnabled;
-
-                // checks if the connection plate panel is active
-                connectionPlateOpen = source.ReturnConnectionPlate().isActiveAndEnabled;
-
-                // switches connection available panel on to disconnect if it's not already
-                if (!connectionAvailPanelOpen)
-                    source.ReturnConnectionAvailablePanel().gameObject.SetActive(true);
-
-                if (!connectionPlateOpen)
-                    source.ReturnConnectionPlate().gameObject.SetActive(true);
-
-                // Disconnects plug from connection available panel and destroys the connection available button
-                source.ReturnConnectionAvailablePanel().DisconnectPlug(Index);
-
-                // Disconnects channel from connection plate.
-                source.ReturnConnectionPlate().DisconnectChannel(Index);
-
-                if (!connectionAvailPanelOpen)
-                    source.ReturnConnectionAvailablePanel().gameObject.SetActive(false);
-
-                if (!connectionPlateOpen)
-                    source.ReturnConnectionPlate().gameObject.SetActive(false);
-
-
-                //SetIndex(null);
-
-                // Disconnects Plug from the Source
-                source.DisconnectClick(Index);
-
-                // Sets the source to null
-                source = null;
-            }
-
-            // Checks if there is a Connection Supply
-            else if (supply)
-            {
-                // Turns off the powered objects on the supply
-                supply.TogglePoweredObjects(false);
-
-                // Sets the supply to null
-                supply = null;
-            }
-
-            else
-            {
-                Debug.Log("Plug is trying to disconnect but has no source or supply");
-            }
-
-            return;
-        }
-
+        if (IsPluggedIn || IsAvailableToPlugIn)
+            Unplug();
         else
-        {
             Debug.Log("Cable Plug was clicked that is not plugged in");
-        }
-
-        // Checks if plug is available to plugin and connected to a source
-        if(IsAvailableToPlugIn)
-        {
-            Debug.Log("Plug was clicked that is available to plugin");
-
-            PlugDisconnect();
-
-            if (source)
-            {
-                Debug.Log("Source detected - unplugging panels");
-
-                bool connectionAvailPanelOpen;
-
-                // checks if the connection available panel is open
-                connectionAvailPanelOpen = source.ReturnConnectionAvailablePanel().isActiveAndEnabled;
-
-                // switches connection available panel on to disconnect if it's not already
-                if (!connectionAvailPanelOpen)
-                    source.ReturnConnectionAvailablePanel().gameObject.SetActive(true);
-
-                // Disconnects plug from connection available panel and destroys the connection available button
-                source.ReturnConnectionAvailablePanel().DisconnectPlug(Index);
-
-                // Turns the connection available panel back off before anyone notices
-                if(!connectionAvailPanelOpen)
-                    source.ReturnConnectionAvailablePanel().gameObject.SetActive(false);
-
-                // Disconnects channel from connection plate.
-                //source.ReturnConnectionPlate().DisconnectChannel(Index);
-
-                //SetIndex(null);
-
-                // Disconnects Plug from the Source
-                source.DisconnectClick(Index);
-
-                // Sets the source to null
-                source = null;
-            }
-
-            else
-            {
-                Debug.Log("Disconnection plug that is available to plug in, but has no source to disconnect");
-            }
-        }
-
-        else
-        {
-            Debug.Log("Plug was clicked that is not available to plugin");
-        }
-
     }
 
-
-    public void SetIndex(int _index)
+    // Fully releases this plug: turns off whatever the cable was powering,
+    // frees the channel/source/supply it was in, and pops it out
+    public void Unplug()
     {
-        //Debug.Log("Plug is getting index set to " + _index);
+        if (!IsPluggedIn && !IsAvailableToPlugIn)
+            return;
 
-        Index = _index;
+        // already popping out - ignore extra clicks
+        if (isUnplugCoolingDown)
+            return;
+
+        isUnplugCoolingDown = true;
+
+        // counts as plugged in until the cooldown ends, so the source or supply
+        // it bounces off cannot grab it straight back
+        IsPluggedIn = true;
+
+        // the power record can live on either end - whichever end finished the connection
+        PowerOffCable();
+
+        if (cablePlugOtherEnd != null)
+            cablePlugOtherEnd.PowerOffCable();
+
+        if (source != null)
+        {
+            // off the source's waiting list (and its button), and out of its channel
+            source.RemovePluggable(this.gameObject);
+
+            if (source.ReturnConnectionPlate() != null)
+                source.ReturnConnectionPlate().DisconnectChannel(this.gameObject);
+
+            source = null;
+        }
+
+        if (supply != null)
+        {
+            // lets the supply take a plug again
+            supply.ReleasePlug();
+
+            supply = null;
+        }
+
+        IsAvailableToPlugIn = false;
+
+        CanBeGrabbed = true;
+
+        // simple plug sources parent the plug to themselves - put it back
+        if (transform.parent != originalParent)
+            transform.parent = originalParent;
+
+        // visuals, joint, pop out, cooldown before it can plug in again
+        PlugDisconnect();
+    }
+
+    // Turns off what this end switched on when the cable became fully connected
+    public void PowerOffCable()
+    {
+        if (poweredSupply != null)
+        {
+            poweredSupply.TogglePoweredObjects(false);
+            poweredSupply = null;
+        }
+
+        if (drainedSource != null)
+        {
+            drainedSource.RestorePower(drainedPower);
+            drainedSource = null;
+            drainedPower = 0f;
+        }
+
+        if (!string.IsNullOrEmpty(completedObjective))
+        {
+            ChangeObjective(completedObjective, -1);
+            completedObjective = null;
+        }
     }
 
     public override void OnSelect(sPlayerCharacter _player)

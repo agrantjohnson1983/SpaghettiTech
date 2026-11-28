@@ -45,7 +45,7 @@ public class sCharacterActionController : MonoBehaviour
     {
         ActionTrigger.action.Disable();
         ActionTrigger.action.started -= OnActionPress;
-        ActionTrigger.action.canceled += OnActionRelease;
+        ActionTrigger.action.canceled -= OnActionRelease;
     }
 
     // Update is called once per frame

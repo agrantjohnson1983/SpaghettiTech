@@ -39,16 +39,48 @@ public abstract class sDepartmentManager : MonoBehaviour
 
     [Header("Department Data")]
     [SerializeField] public SO_DeptData deptData;
-    
+
+    // Set by a subclass singleton check when this instance is a duplicate that
+    // is about to be destroyed - keeps it from registering with the gig manager
+    protected bool isDuplicate = false;
+
+    public eGigDept DeptID => deptID;
+
+    // True if any objective has work to do - departments with nothing to do
+    // (empty Lighting/Video/Power managers) are left out of overall progress
+    public bool HasObjectives
+    {
+        get
+        {
+            foreach (KeyValuePair<string, ObjectiveStatus> kvp in status.objectives)
+            {
+                if (kvp.Value.totalItems > 0)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    // Departments now live in each gig scene (not on the persistent GameManager),
+    // so they are rebuilt fresh every gig. Objectives are built in Awake so they
+    // exist before any setup spot registers in its own Start.
+    protected virtual void Awake()
+    {
+        InitializeDepartment();
+    }
+
     public virtual void Start()
     {
         setupSpots = new List<GameObject>();
 
-        //Status.departmentName = departmentName;
+        if (isDuplicate)
+            return;
 
-        sGigManager.gigManagerGlobal.RegisterDepartment(this);
-
-        InitializeDepartment();
+        if (sGigManager.gigManagerGlobal != null)
+            sGigManager.gigManagerGlobal.RegisterDepartment(this);
+        else
+            Debug.LogWarning(name + ": no gig manager found to register with");
     }
 
     public virtual void InitializeDepartment()
@@ -155,12 +187,49 @@ public abstract class sDepartmentManager : MonoBehaviour
         }
     }
 
+    // Called by a setup spot when it registers - adds one to that objective's
+    // total, so totals come from the level instead of being typed into the
+    // SO_DeptData asset. The first spot to register replaces the asset's total;
+    // objectives with no registering spots keep the asset's total.
+    protected void RegisterObjectiveItem(string _key)
+    {
+        if (!status.objectives.TryGetValue(_key, out ObjectiveStatus _objective))
+        {
+            // Not in the SO_DeptData asset - add it at runtime so new objectives
+            // need no asset edit. Add it to the asset if you want a nicer name.
+            Debug.Log(departmentName + ": adding objective '" + _key + "' (not in its SO_DeptData)");
+
+            _objective = new ObjectiveStatus
+            {
+                objectiveID = _key,
+                name = _key,
+                totalItems = 0,
+                completedItems = 0,
+                weight = 1f
+            };
+
+            status.objectives.Add(_key, _objective);
+        }
+
+        if (!_objective.countedFromScene)
+        {
+            _objective.countedFromScene = true;
+            _objective.totalItems = 0;
+        }
+
+        _objective.totalItems++;
+
+        RefreshProgress();
+
+        UpdateDepartmentUI();
+    }
+
     protected void ObjectiveItemComplete(string _key)
     {
         if (Status.objectives.TryGetValue(_key, out ObjectiveStatus _status))
         {
             //Debug.Log("Incrementing objective status for " + _status);
-            _status.completedItems++;
+            _status.completedItems = Mathf.Min(_status.completedItems + 1, _status.totalItems);
         }
 
         else
@@ -192,6 +261,8 @@ public abstract class sDepartmentManager : MonoBehaviour
             objective.totalItems);
 
         RefreshProgress();
+
+        UpdateDepartmentUI();
     }
 
     public ObjectiveStatus GetObjective(string objectiveID)
@@ -256,6 +327,9 @@ public class ObjectiveStatus
     public string statusText;
 
     public float weight = 1f;
+
+    // True once a setup spot in the scene has registered for this objective
+    public bool countedFromScene = false;
 
     public float Completion
     {
